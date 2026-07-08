@@ -3,6 +3,7 @@
 import logging
 
 from mcp.server.fastmcp import FastMCP
+from roborock.roborock_typing import RoborockCommand
 
 from .auth import AuthRequiredError
 from .connection import Connection, DeviceNotFoundError, UnsupportedProtocolError
@@ -107,6 +108,63 @@ async def roborock_get_maintenance(device_name: str | None = None) -> dict:
         v1 = device.v1_properties
         await conn.refresh(device, v1.consumables, "consumables")
         return format_maintenance(v1.consumables)
+    except Exception as err:  # noqa: BLE001
+        return _error_dict(err)
+
+
+_ACTIONS = {
+    "start": RoborockCommand.APP_START,
+    "stop": RoborockCommand.APP_STOP,
+    "pause": RoborockCommand.APP_PAUSE,
+    "resume": RoborockCommand.APP_START,  # V1 resumes a paused job via app_start
+    "dock": RoborockCommand.APP_CHARGE,
+}
+
+
+@mcp.tool()
+async def roborock_clean(
+    action: str,
+    room_names: list[str] | None = None,
+    device_name: str | None = None,
+) -> dict:
+    """Control cleaning: start | stop | pause | resume | dock | rooms.
+
+    Args:
+        action: One of start, stop, pause, resume, dock, rooms.
+        room_names: Required for action="rooms" — room names as returned by
+            roborock_get_rooms (case-insensitive; unique partial names allowed).
+        device_name: Only needed when the account has more than one vacuum.
+    """
+    try:
+        conn = Connection.get()
+        device = await conn.get_device(device_name)
+        v1 = device.v1_properties
+
+        action_key = action.strip().casefold()
+        if action_key == "rooms":
+            if not room_names:
+                return {"error": "action='rooms' requires room_names (call roborock_get_rooms for valid names)."}
+            await conn.refresh(device, v1.rooms, "rooms")
+            segments = resolve_room_names(v1.rooms.room_map, room_names)
+            await v1.command.send(RoborockCommand.APP_SEGMENT_CLEAN, [{"segments": segments, "repeat": 1}])
+        elif action_key in _ACTIONS:
+            await v1.command.send(_ACTIONS[action_key])
+        else:
+            valid = ", ".join([*_ACTIONS, "rooms"])
+            return {"error": f"Unknown action {action!r}. Valid actions: {valid}."}
+
+        conn.invalidate(device)
+        await conn.refresh(device, v1.status, "status")
+        return {
+            "action": action_key,
+            "sent": True,
+            "status": format_status(
+                v1.status,
+                device_name=device.name,
+                model=device.product.model,
+                local=device.is_local_connected,
+            ),
+        }
     except Exception as err:  # noqa: BLE001
         return _error_dict(err)
 
