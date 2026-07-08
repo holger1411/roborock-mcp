@@ -1,0 +1,30 @@
+"""Read-only live smoke test. Requires ROBOROCK_EMAIL and a cached login
+(`python -m roborock_mcp.login`). Never run in CI; talks to the real account.
+
+Run: PYTHONPATH=src .venv/bin/python scripts/smoke_test.py
+"""
+
+import asyncio
+import sys
+
+from roborock_mcp import server
+
+
+async def main() -> int:
+    checks = [
+        ("status", server.roborock_get_status()),
+        ("rooms", server.roborock_get_rooms()),
+        ("history", server.roborock_get_history(limit=2)),
+        ("maintenance", server.roborock_get_maintenance()),
+    ]
+    failed = False
+    for name, coro in checks:
+        result = await coro
+        ok = "error" not in result
+        failed |= not ok
+        print(f"[{'OK' if ok else 'FAIL'}] {name}: {result}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
