@@ -1,13 +1,15 @@
-# Secrets niemals committen — kommen zentral aus MCPFactory/secrets/
+# Never commit secrets
 .env
 .env.*
 *.local
 
-# Übliche Artefakte
-node_modules/
-dist/
-build/
+# Build/runtime artifacts
+.venv/
 __pycache__/
 *.pyc
-.venv/
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+node_modules/
 .DS_Store
