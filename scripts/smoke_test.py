@@ -8,6 +8,7 @@ import asyncio
 import sys
 
 from roborock_mcp import server
+from roborock_mcp.connection import Connection
 
 
 async def main() -> int:
@@ -18,11 +19,16 @@ async def main() -> int:
         ("maintenance", server.roborock_get_maintenance()),
     ]
     failed = False
-    for name, coro in checks:
-        result = await coro
-        ok = "error" not in result
-        failed |= not ok
-        print(f"[{'OK' if ok else 'FAIL'}] {name}: {result}")
+    try:
+        for name, coro in checks:
+            result = await coro
+            # Tool failures are exactly {"error": ...}; a status payload may
+            # legitimately contain an "error" field (device error code).
+            ok = set(result.keys()) != {"error"}
+            failed |= not ok
+            print(f"[{'OK' if ok else 'FAIL'}] {name}: {result}")
+    finally:
+        await Connection.get().close()
     return 1 if failed else 0
 
 

@@ -56,7 +56,7 @@ class Connection:
 
     async def get_device(self, device_name: str | None = None) -> RoborockDevice:
         manager = await self._ensure_manager()
-        devices = manager.get_devices()
+        devices = await manager.get_devices()
         if not devices:
             raise DeviceNotFoundError("No Roborock devices found on this account.")
 
@@ -86,6 +86,13 @@ class Connection:
         if now - self._refreshed_at.get(stamp_key, float("-inf")) > SNAPSHOT_TTL_SECONDS:
             await trait.refresh()
             self._refreshed_at[stamp_key] = now
+
+    async def close(self) -> None:
+        """Shut down the DeviceManager (MQTT/local sessions). Mainly for scripts."""
+        async with self._lock:
+            if self._manager is not None:
+                await self._manager.close()
+                self._manager = None
 
     def invalidate(self, device: RoborockDevice) -> None:
         self._refreshed_at = {k: v for k, v in self._refreshed_at.items() if k[0] != device.duid}

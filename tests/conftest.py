@@ -82,7 +82,7 @@ class FakeManager:
         self.discover_calls += 1
         return self._devices
 
-    def get_devices(self):
+    async def get_devices(self):
         return self._devices
 
     async def close(self):
