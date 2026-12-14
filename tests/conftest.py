@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from roborock_mcp.connection import Connection
+from tests.mapfixtures import raw_map_from_rows
 
 
 class FakeTrait(SimpleNamespace):
@@ -34,9 +35,44 @@ def make_room_map():
     return {seg: room(seg, name) for seg, name in [(1, "Kitchen"), (2, "Office"), (3, "Bathroom")]}
 
 
+# A tiny two-room flat: segment 1 and segment 2 boxed in by walls.
+MAP_ROWS = [
+    "#############",
+    "#11111#22222#",
+    "#11111#22222#",
+    "#11111#22222#",
+    "#11111#22222#",
+    "#11111#22222#",
+    "#############",
+]
+
+
+def make_map_info(map_flag=0, name="Ground floor", rooms=("Kitchen", "Office")):
+    return SimpleNamespace(
+        map_flag=map_flag,
+        name=name,
+        rooms=[SimpleNamespace(id=i, iot_name=n) for i, n in enumerate(rooms, start=1)],
+    )
+
+
+def make_map_content():
+    return FakeTrait(
+        raw_api_response=raw_map_from_rows(MAP_ROWS, left=10, top=20),
+        image_content=b"\x89PNG\r\n\x1a\n fake",
+        map_data=SimpleNamespace(
+            charger=SimpleNamespace(x=1000, y=2000),
+            vacuum_position=SimpleNamespace(x=3000, y=4000),
+            map_name=None,
+        ),
+    )
+
+
 def make_v1():
     return SimpleNamespace(
+        maps=FakeTrait(map_info=[make_map_info(), make_map_info(1, "Upstairs", ("Bedroom",))]),
+        map_content=make_map_content(),
         status=FakeTrait(
+            current_map=0,
             state_name="charging",
             battery=93,
             error_code_name="none",

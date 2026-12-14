@@ -23,6 +23,49 @@ are not supported.
 | `roborock_get_rooms` | Mapped rooms (ids + names) |
 | `roborock_get_history` | Lifetime stats + recent cleanings |
 | `roborock_get_maintenance` | Consumable wear and what is due next |
+| `roborock_get_maps` | Stored maps (floors) and which one is active |
+| `roborock_get_map` | Vector floor plan of the active map: room polygons + walls |
+
+## Floor plan
+
+`roborock_get_map` turns the vacuum's occupancy grid into vectors instead of a
+picture. It writes `floorplan-map<n>.json` (plus the rendered `map-map<n>.png`)
+into `~/.config/roborock-mcp/maps/` and returns a summary with room names,
+areas and the file path:
+
+```json
+{
+  "map_name": "Ground floor",
+  "total_area_m2": 80.72,
+  "rooms": [{"segment_id": 1, "name": "Kitchen", "area_m2": 11.57, "outline_points": 60}],
+  "geometry_file": "~/.config/roborock-mcp/maps/floorplan-map0.json"
+}
+```
+
+The file holds each room as a closed polygon in metres (`outline_m`, plus
+`holes_m` for enclosed obstacles), the traced wall outlines, and the charger and
+robot positions. One map pixel is 5 cm, so outlines are exact to the grid — no
+contour approximation.
+
+Only the map currently active on the vacuum can be read; use
+`roborock_get_maps` to see the other floors and switch in the Roborock app.
+
+### 3D model
+
+`scripts/blender_floorplan.py` builds a Blender scene from that JSON — coloured
+floor slabs, walls standing on the room outlines, and a name/area label per
+room:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background \
+  --python scripts/blender_floorplan.py -- \
+  ~/.config/roborock-mcp/maps/floorplan-map0.json --out build/
+```
+
+Writes `floorplan.blend`, `floorplan.glb` and two preview renders. Walls come
+from the room outlines, not from the map's wall pixels — the vacuum marks every
+obstacle it bumped into as "wall", so that layer is furniture rather than
+architecture (`--obstacles` adds it anyway).
 
 ## Setup
 

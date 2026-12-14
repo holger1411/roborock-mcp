@@ -89,6 +89,76 @@ def format_history(clean_summary, records: list) -> dict:
     }
 
 
+COORDINATE_DIGITS = 3
+"""Map coordinates are millimetre-accurate at best; more digits is noise."""
+
+
+def _point(point) -> list[float]:
+    return [round(value, COORDINATE_DIGITS) for value in point]
+
+
+def _ring(ring) -> list[list[float]]:
+    return [_point(point) for point in ring.points]
+
+
+def format_floorplan(rooms, walls=(), *, charger_m=None, robot_m=None, map_name=None, map_flag=None) -> dict:
+    """Vector floor plan: one polygon per room, plus wall outlines, in metres.
+
+    Rings arrive oriented (counter-clockwise outline, clockwise hole); this
+    splits each room into its outline and its holes so consumers that cannot
+    handle holes can simply ignore them.
+    """
+    formatted_rooms = []
+    for room in rooms:
+        outlines = [r for r in room.rings if r.area_m2 > 0]
+        holes = [r for r in room.rings if r.area_m2 < 0]
+        formatted_rooms.append(
+            {
+                "segment_id": room.segment_id,
+                "name": room.name,
+                "area_m2": round(room.area_m2, 2),
+                "centroid_m": _point(room.centroid_m),
+                "outline_m": _ring(outlines[0]) if outlines else [],
+                "holes_m": [_ring(hole) for hole in holes],
+                "extra_outlines_m": [_ring(outline) for outline in outlines[1:]],
+            }
+        )
+
+    points = [point for room in rooms for ring in room.rings for point in ring.points]
+    bounds = {
+        "min_x": round(min((x for x, _ in points), default=0.0), COORDINATE_DIGITS),
+        "min_y": round(min((y for _, y in points), default=0.0), COORDINATE_DIGITS),
+        "max_x": round(max((x for x, _ in points), default=0.0), COORDINATE_DIGITS),
+        "max_y": round(max((y for _, y in points), default=0.0), COORDINATE_DIGITS),
+    }
+    return {
+        "map_name": map_name,
+        "map_flag": map_flag,
+        "units": "meters",
+        "total_area_m2": round(sum(room.area_m2 for room in rooms), 2),
+        "bounds_m": bounds,
+        "rooms": formatted_rooms,
+        "walls_m": [_ring(wall) for wall in walls],
+        "charger_m": _point(charger_m) if charger_m else None,
+        "robot_m": _point(robot_m) if robot_m else None,
+    }
+
+
+def format_map_list(map_info, *, current_flag) -> dict:
+    """List the maps (floors) stored on the vacuum; only one is active at a time."""
+    maps = []
+    for info in map_info or []:
+        maps.append(
+            {
+                "map_flag": info.map_flag,
+                "name": info.name or f"Map {info.map_flag}",
+                "is_current": info.map_flag == current_flag,
+                "rooms": [room.iot_name for room in info.rooms or []],
+            }
+        )
+    return {"maps": maps, "current_map_flag": current_flag}
+
+
 _CONSUMABLE_INTERVALS = {
     # attribute on ConsumableTrait -> (label, vendor replacement interval in seconds)
     "main_brush_time_left": ("main_brush", MAIN_BRUSH_REPLACE_TIME),

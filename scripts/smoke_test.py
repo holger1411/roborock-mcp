@@ -6,17 +6,21 @@ Run: PYTHONPATH=src .venv/bin/python scripts/smoke_test.py
 
 import asyncio
 import sys
+import tempfile
 
 from roborock_mcp import server
 from roborock_mcp.connection import Connection
 
 
 async def main() -> int:
+    scratch = tempfile.mkdtemp(prefix="roborock-smoke-")
     checks = [
         ("status", server.roborock_get_status()),
         ("rooms", server.roborock_get_rooms()),
         ("history", server.roborock_get_history(limit=2)),
         ("maintenance", server.roborock_get_maintenance()),
+        ("maps", server.roborock_get_maps()),
+        ("map", server.roborock_get_map(output_dir=scratch)),
     ]
     failed = False
     try:
