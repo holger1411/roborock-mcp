@@ -1,3 +1,5 @@
+import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 from roborock.roborock_typing import RoborockCommand
 
 from roborock_mcp import server
@@ -27,18 +29,20 @@ async def test_rooms_resolves_names_to_segments(fake_connection):
 
 
 async def test_rooms_requires_room_names(fake_connection):
-    out = await server.roborock_clean(action="rooms")
-    assert "room_names" in out["error"]
+    with pytest.raises(ToolError, match="room_names"):
+        await server.roborock_clean(action="rooms")
 
 
 async def test_unknown_room_is_reported(fake_connection):
-    out = await server.roborock_clean(action="rooms", room_names=["Garage"])
-    assert "Kitchen" in out["error"]  # lists valid rooms
+    with pytest.raises(ToolError, match="Kitchen"):  # lists valid rooms
+        await server.roborock_clean(action="rooms", room_names=["Garage"])
 
 
 async def test_invalid_action_is_reported(fake_connection):
-    out = await server.roborock_clean(action="fly")
-    assert "fly" in out["error"]
+    with pytest.raises(ToolError, match="fly"):
+        await server.roborock_clean(action="fly")
+    _, device = fake_connection
+    assert device.v1_properties.command.sent == []
 
 
 async def test_action_invalidates_snapshot(fake_connection):

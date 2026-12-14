@@ -12,5 +12,6 @@ def test_roborock_devices_surface():
     from roborock.devices.traits.v1 import PropertiesApi  # noqa: F401
 
 
-def test_fastmcp_imports():
-    from mcp.server.fastmcp import FastMCP  # noqa: F401
+def test_mcp_server_imports():
+    from mcp.server import MCPServer  # noqa: F401
+    from mcp.server.mcpserver.exceptions import ToolError  # noqa: F401

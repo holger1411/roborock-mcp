@@ -7,7 +7,7 @@ get_maintenance, get_maps, get_map.
 
 ## Layout
 
-- `src/roborock_mcp/server.py` — FastMCP server + tools (errors returned as `{"error": ...}`, never raised)
+- `src/roborock_mcp/server.py` — `MCPServer` (mcp 2.x) + tools; anticipated failures are raised as `ToolError`, every tool has a title and all four hints
 - `src/roborock_mcp/connection.py` — lazy singleton over DeviceManager; snapshot TTL cache; device selection
 - `src/roborock_mcp/formatting.py` — pure formatters + room-name resolution (no I/O; unit-test target)
 - `src/roborock_mcp/mapgeom.py` — pure map-bytes → floor-plan geometry (grid decode, ring tracing)
@@ -18,14 +18,18 @@ get_maintenance, get_maps, get_map.
 
 ## Commands
 
-- Tests (offline, synthetic fakes): `.venv/bin/python -m pytest tests`
+- Install: `uv sync --locked` (the lock file is committed; new releases wait 7 days, see `[tool.uv]`)
+- Tests (offline, synthetic fakes): `uv run pytest`; lint: `uv run ruff check`
 - Live smoke test: `PYTHONPATH=src .venv/bin/python scripts/smoke_test.py`
 - Run server: `PYTHONPATH=src .venv/bin/python -m roborock_mcp`
 
 ## Constraints
 
 - **stdout is the MCP transport** — never print to stdout in server code; logging goes to stderr.
-- **No editable installs** (`pip install -e .` is unstable on Python 3.14); tests rely on `pythonpath = ["src", "."]` in pyproject.
+- **No editable installs** (`pip install -e .` is unstable on Python 3.14); the project is not installed as a package (`[tool.uv] package = false`), tests rely on `pythonpath = ["src", "."]` in pyproject.
+- **`roborock_clean` is off by default** and registered only with `ROBOROCK_ENABLE_CONTROL=1`. Never switch it on for a user, and never retry a command automatically.
+- **Where map files go is configuration** (`ROBOROCK_MAP_DIR`), never a tool argument; the files are mode 600.
+- Roborock's app agreement forbids access through third-party software (see README). Keep that statement in the README accurate and dated.
 - `python-roborock` is pinned `>=5.28,<6`: 5.x removed the old `version_1_apis` module once already; verify trait APIs before bumping.
 - `DeviceManager.get_devices()` and `.close()` are **async** (coroutines) — a sync-looking call site is a bug the offline fakes won't catch; confirm changes against the live smoke test.
 - Roborock enforces 2FA: the server never logs in by itself; it only reads the cache written by `python -m roborock_mcp.login`. Login/code requests are rate-limited — never add automatic login retries.

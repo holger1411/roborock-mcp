@@ -6,12 +6,25 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.12"
 dependencies = [
-    "mcp>=1.27",
+    "mcp>=2.3,<3",
     "python-roborock>=5.28,<6",
 ]
 
-[project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[tool.uv]
+# Not installed as a package: the server runs from src/ (see README), tests use pythonpath.
+package = false
+# Supply-chain cooldown: ignore package releases younger than a week.
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

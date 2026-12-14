@@ -136,7 +136,7 @@ def polygon_area(points: Iterable[tuple[float, float]]) -> float:
     """Signed area of a closed polygon (shoelace); positive when counter-clockwise."""
     points = list(points)
     total = 0.0
-    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1], strict=True):
         total += x0 * y1 - x1 * y0
     return total / 2
 
@@ -240,7 +240,7 @@ def _centroid(rings: tuple[Ring, ...]) -> Point:
     cx = cy = 0.0
     for ring in rings:
         points = list(ring.points)
-        for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1], strict=True):
             cross = x0 * y1 - x1 * y0
             cx += (x0 + x1) * cross
             cy += (y0 + y1) * cross

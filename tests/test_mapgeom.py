@@ -7,9 +7,9 @@ capture of a real home (see CLAUDE.md).
 import pytest
 
 from roborock_mcp.mapgeom import (
+    PIXEL_SIZE_M,
     Grid,
     MapBlockError,
-    PIXEL_SIZE_M,
     extract_rooms,
     extract_walls,
     parse_image_block,
